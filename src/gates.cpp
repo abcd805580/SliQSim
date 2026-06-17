@@ -701,6 +701,132 @@ void Simulator::Phase_shift(int phase, int iqubit)
     nodecount();
 }
 
+void Simulator::Controlled_Phase_shift(int phase, int control, int target)
+{
+    assert((control >= 0) & (control < n));
+    assert((target >= 0) & (target < n));
+    assert(control != target);
+
+    DdNode *cond = Cudd_bddAnd(manager, Cudd_bddIthVar(manager, control), Cudd_bddIthVar(manager, target));
+    Cudd_Ref(cond);
+
+    int nshift = w / phase;
+    int overflow_done = 0;
+
+    DdNode *g, *c, *tmp, *term1, *term2;
+
+    /* copy */
+    DdNode **copy[w];
+    for (int i = 0; i < w; i++)
+        copy[i] = new DdNode *[r];
+    for (int i = 0; i < w; i++)
+    {
+         for (int j = 0; j < r; j++)
+        {
+            copy[i][j] = Cudd_ReadOne(manager);
+            Cudd_Ref(copy[i][j]);
+            tmp = Cudd_bddAnd(manager, copy[i][j], All_Bdd[i][j]);
+            Cudd_Ref(tmp);
+            Cudd_RecursiveDeref(manager, copy[i][j]);
+            copy[i][j] = tmp;
+        }
+    }
+
+    for (int i = 0; i < w; i++)
+    {
+        // init c
+        if (i >= w - nshift)
+        {
+            c = cond;
+            Cudd_Ref(c);
+        }
+
+        for (int j = 0; j < r; j++)
+        {
+            if (i >= w - nshift)
+            {
+                term1 = Cudd_bddAnd(manager, copy[i][j], Cudd_Not(cond));
+                Cudd_Ref(term1);
+                term2 = Cudd_bddAnd(manager, Cudd_Not(copy[i - (w - nshift)][j]), cond);
+                Cudd_Ref(term2);
+                g = Cudd_bddOr(manager, term1, term2);
+                Cudd_Ref(g);
+                Cudd_RecursiveDeref(manager, term1);
+                Cudd_RecursiveDeref(manager, term2);
+
+                //detect overflow
+                if ((j == r - 1) && !overflow_done)
+                    if (overflow2(g, c))
+                    {   if (isAlloc)
+                        {
+                            r += inc;
+                            alloc_BDD(All_Bdd, true);
+                            alloc_BDD(copy, true);      // add new BDDs
+                        }
+                        else
+                        {
+                            j -= 1;
+                            ++shift;
+                            dropLSB(All_Bdd);
+                            dropLSB(copy);
+                        }
+                        overflow_done = 1;
+                    }
+
+                /* plus */
+                Cudd_RecursiveDeref(manager, All_Bdd[i][j]);
+                if (Cudd_IsConstant(c))     // must be constant 0
+                    All_Bdd[i][j] = g;
+                else
+                {
+                    /* sum */
+                    All_Bdd[i][j] = Cudd_bddXor(manager, g, c);
+                    Cudd_Ref(All_Bdd[i][j]);
+                    /*carry*/
+                    if (j == r - 1)
+                    {
+                        Cudd_RecursiveDeref(manager, g);
+                        Cudd_RecursiveDeref(manager, c);
+                    }
+                    else
+                    {
+                        tmp = Cudd_bddAnd(manager, g, c);
+                        Cudd_Ref(tmp);
+                        Cudd_RecursiveDeref(manager, g);
+                        Cudd_RecursiveDeref(manager, c);
+                        c = tmp;
+                    }
+                }
+            }
+            else
+            {
+                term1 = Cudd_bddAnd(manager, copy[i][j], Cudd_Not(cond));
+                Cudd_Ref(term1);
+                term2 = Cudd_bddAnd(manager, copy[i + nshift][j], cond);
+                Cudd_Ref(term2);
+
+                Cudd_RecursiveDeref(manager, All_Bdd[i][j]);
+                All_Bdd[i][j] = Cudd_bddOr(manager, term1, term2);
+                Cudd_Ref(All_Bdd[i][j]);
+
+                Cudd_RecursiveDeref(manager, term1);
+                Cudd_RecursiveDeref(manager, term2);
+            }
+        }
+    }
+
+    for (int i = 0; i < w; i++)
+    {
+        for (int j = 0; j < r; j++)
+            Cudd_RecursiveDeref(manager, copy[i][j]);
+        delete[] copy[i];
+    }
+    gatecount++;
+    nodecount();
+    Cudd_RecursiveDeref(manager, cond);
+}
+
+
 void Simulator::Phase_shift_dagger(int phase, int iqubit)
 {
     assert((iqubit >= 0) & (iqubit < n));

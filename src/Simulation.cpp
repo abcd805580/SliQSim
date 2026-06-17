@@ -149,6 +149,17 @@ void Simulator::sim_qasm_file(std::string qasm)
                     getline(inStr_ss, inStr, ']');
                     ry_pi_2(stoi(inStr));
                 }
+                else if (inStr == "ct")
+                {
+                    int control, target;
+                    getline(inStr_ss, inStr, '[');
+                    getline(inStr_ss, inStr, ']');
+                    control = stoi(inStr);
+                    getline(inStr_ss, inStr, '[');
+                    getline(inStr_ss, inStr, ']');
+                    target = stoi(inStr);
+                    Controlled_Phase_shift(4, control, target);
+                }
                 else if (inStr == "cx")
                 {
                     std::vector<int> cont(1);
@@ -209,6 +220,42 @@ void Simulator::sim_qasm_file(std::string qasm)
                     }
                     Fredkin(swapA, swapB, cont);
                     cont.clear();
+                }
+                else if (inStr == "majx")
+                {
+                    std::vector<int> qs(0);
+                    std::vector<int> ncont(0);
+                    int targ;
+
+                    getline(inStr_ss, inStr, '[');
+                    while(getline(inStr_ss, inStr, ']'))
+                    {
+                        qs.push_back(stoi(inStr));
+                        getline(inStr_ss, inStr, '[');
+                    }
+
+                    assert(qs.size() == 4);
+
+                    targ = qs.back();
+                    qs.pop_back();
+
+                    std::vector<int> cont(2);
+
+                    cont[0] = qs[0];
+                    cont[1] = qs[1];
+                    Toffoli(targ, cont, ncont);
+
+                    cont[0] = qs[0];
+                    cont[1] = qs[2];
+                    Toffoli(targ, cont, ncont);
+
+                    cont[0] = qs[1];
+                    cont[1] = qs[2];
+                    Toffoli(targ, cont, ncont);
+
+                    cont.clear();
+                    ncont.clear();
+                    qs.clear();
                 }
                 else if (inStr == "ccx" || inStr == "mcx")
                 {

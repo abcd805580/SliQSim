@@ -70,6 +70,7 @@ public:
     void rx_pi_2(int iqubit);
     void ry_pi_2(int iqubit);
     void Phase_shift(int phase, int iqubit); // phase can only be 2 to the power of an integer
+    void Controlled_Phase_shift(int phase, int control, int target); // controlled phase shift, e.g., controlled-T uses phase = 4
     void Phase_shift_dagger(int phase, int iqubit);
     void PauliX(int iqubit);
     void PauliY(int iqubit);
