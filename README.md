@@ -1,3 +1,20 @@
+# SliQSim Extensions: BDD-Based Quantum Circuit Simulation
+
+This repository is a fork of [NTU-ALComLab/SliQSim] and extends SliQSim for a course final project on BDD-based quantum circuit simulation.
+
+The extensions include:
+
+1. Gate-level state evolution extensions:
+   - controlled-T gate
+   - majority-controlled-X gate
+
+2. Final-state property identification:
+   - top-k most probable computational basis states
+   - bottom-k least probable computational basis states
+   - probability-range queries
+
+The final-state property queries are integrated into SliQSim's observable query system in `measurement.cpp` and reuse the internal BDD-based probability computation path instead of relying on all-amplitude statevector post-processing.
+
 # SliQSim - A BDD-based Quantum Circuit Simulator
 
 ## Introduction
